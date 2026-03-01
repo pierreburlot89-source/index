@@ -1,0 +1,39 @@
+{
+  "name": "Ferme Burlot — Admin",
+  "short_name": "Burlot",
+  "description": "Panneau d'administration mobile de la Ferme Burlot",
+  "start_url": "./admin-mobile.html",
+  "display": "standalone",
+  "background_color": "#1c1917",
+  "theme_color": "#1c1917",
+  "orientation": "portrait",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Commandes",
+      "short_name": "Commandes",
+      "url": "./admin-mobile.html#orders",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Stocks",
+      "short_name": "Stocks",
+      "url": "./admin-mobile.html#stocks",
+      "icons": [{ "src": "icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

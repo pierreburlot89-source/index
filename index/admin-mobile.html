@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link rel="manifest" href="admin-manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Burlot Admin">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="theme-color" content="#1c1917">
+    <title>Ferme Burlot — Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --safe-top:    env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --nav-h: 62px;
+            --bar-h: 56px;
+        }
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        html, body { height: 100%; overflow: hidden; font-family: 'Lato', sans-serif; background: #f5f5f4; overscroll-behavior: none; }
+        h1,h2,h3 { font-family: 'Playfair Display', serif; }
+
+        #topbar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+            background: #1c1917;
+            padding-top: var(--safe-top);
+        }
+        #scroll {
+            position: fixed;
+            top: calc(var(--safe-top) + var(--bar-h));
+            left: 0; right: 0;
+            bottom: calc(var(--nav-h) + var(--safe-bottom));
+            overflow-y: auto; -webkit-overflow-scrolling: touch;
+        }
+        #bottomnav {
+            position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+            background: #1c1917;
+            padding-bottom: var(--safe-bottom);
+            box-shadow: 0 -1px 0 rgba(255,255,255,.07);
+        }
+        #login {
+            position: fixed; inset: 0; z-index: 200; background: #1c1917;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 32px; padding-top: calc(32px + var(--safe-top)); padding-bottom: calc(32px + var(--safe-bottom));
+        }
+        .navbtn { display:flex; flex-direction:column; align-items:center; justify-content:center; flex:1; padding:10px 4px 8px; color:#78716c; border:none; background:none; cursor:pointer; transition:color .15s; }
+        .navbtn.on { color:#f59e0b; }
+        .navbtn i { font-size:22px; }
+        .navbtn span { font-size:10px; font-weight:700; margin-top:3px; }
+        .badge { position:absolute; top:-5px; right:-5px; background:#ef4444; color:white; font-size:10px; font-weight:700; min-width:18px; height:18px; border-radius:9px; padding:0 4px; display:flex; align-items:center; justify-content:center; border:2px solid #1c1917; }
+        .card { background:white; border-radius:16px; overflow:hidden; margin:0 16px 10px; box-shadow:0 1px 4px rgba(0,0,0,.07); }
+        .statcard { background:white; border-radius:14px; padding:14px; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+        .pill { display:inline-flex; align-items:center; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:700; white-space:nowrap; }
+        .p-ec { background:#fef3c7; color:#92400e; }
+        .p-pr { background:#dbeafe; color:#1e40af; }
+        .p-ok { background:#d1fae5; color:#065f46; }
+        .p-an { background:#fee2e2; color:#991b1b; }
+        .tog { width:50px; height:28px; border-radius:14px; position:relative; cursor:pointer; transition:background .2s; }
+        .tog::after { content:''; position:absolute; width:22px; height:22px; border-radius:50%; background:white; top:3px; transition:left .2s; box-shadow:0 1px 3px rgba(0,0,0,.3); }
+        .tog.on { background:#16a34a; } .tog.on::after { left:25px; }
+        .tog.off { background:#d1d5db; } .tog.off::after { left:3px; }
+        .sheet-wrap { position:fixed; inset:0; z-index:100; background:rgba(0,0,0,.55); display:flex; align-items:flex-end; }
+        .sheet { background:white; border-radius:24px 24px 0 0; width:100%; max-height:90vh; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:20px; padding-bottom:calc(20px + var(--safe-bottom)); }
+        .handle { width:40px; height:4px; border-radius:2px; background:#d1d5db; margin:0 auto 18px; }
+        .field { width:100%; border:2px solid #e7e5e4; border-radius:12px; padding:12px 16px; font-size:16px; font-family:inherit; background:white; }
+        .field:focus { outline:none; border-color:#f59e0b; }
+        .fpill { flex-shrink:0; padding:7px 16px; border-radius:20px; font-size:13px; font-weight:700; cursor:pointer; border:none; white-space:nowrap; }
+        .fpill.on { background:#1c1917; color:white; }
+        .fpill.off { background:white; color:#78716c; border:1.5px solid #e7e5e4; }
+        .fpill.on.boeuf { background:#7f1d1d; } .fpill.on.veau { background:#44403c; } .fpill.on.jb { background:#9a3412; } .fpill.on.abats { background:#581c87; }
+        .sbar { height:6px; border-radius:3px; background:#f0eeec; overflow:hidden; }
+        .sfill { height:100%; border-radius:3px; transition:width .3s; }
+        .qbtn { flex:1; padding:10px 12px; border-radius:12px; font-size:13px; font-weight:700; text-align:center; cursor:pointer; border:none; }
+        .qbtn:active { opacity:.85; }
+        #offline-bar { background:#dc2626; color:white; text-align:center; padding:5px; font-size:12px; font-weight:700; display:none; }
+        #update-bar { background:#065f46; color:white; padding:8px 16px; font-size:13px; font-weight:700; display:none; align-items:center; justify-content:space-between; }
+        @keyframes slideUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+        @keyframes spin { to{transform:rotate(360deg)} }
+        .ani { animation:slideUp .2s ease-out; }
+        .spinning { animation:spin .7s linear infinite; }
+        #toast { position:fixed; top:calc(var(--safe-top) + 68px); left:50%; transform:translateX(-50%); background:#1c1917; color:white; font-size:13px; font-weight:700; padding:10px 20px; border-radius:20px; box-shadow:0 4px 20px rgba(0,0,0,.3); z-index:300; white-space:nowrap; opacity:0; transition:opacity .2s; pointer-events:none; }
+        #toast.show { opacity:1; }
+        .view { display:none; }
+        .view.on { display:block; }
+    </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+    <div class="text-center mb-8">
+        <img src="icon-192.png" alt="" class="w-20 h-20 rounded-2xl mx-auto mb-4 shadow-lg" onerror="this.style.display='none'">
+        <h1 class="text-white text-3xl mb-1">Ferme Burlot</h1>
+        <p class="text-stone-500 text-sm">Administration mobile</p>
+    </div>
+    <div class="w-full" style="max-width:360px">
+        <input type="password" id="lpwd" placeholder="Mot de passe éleveur" autocomplete="current-password"
+            class="w-full bg-stone-800 text-white border border-stone-700 rounded-2xl px-5 py-4 text-lg mb-3 focus:outline-none focus:border-amber-500 placeholder-stone-600"
+            onkeydown="if(event.key==='Enter')doLogin()">
+        <button onclick="doLogin()" class="w-full bg-amber-600 active:bg-amber-700 text-white font-bold py-4 rounded-2xl text-lg">
+            Se connecter
+        </button>
+        <p id="lerr" class="text-red-400 text-center text-sm mt-3 hidden">Mot de passe incorrect !</p>
+    </div>
+    <div class="mt-10 bg-stone-800 rounded-2xl p-4 text-sm text-stone-400 space-y-2" style="max-width:360px;width:100%">
+        <p class="text-stone-300 font-bold mb-1">📲 Installer sur l'écran d'accueil :</p>
+        <div><i class="fab fa-apple text-amber-500 mr-2"></i>iPhone : Partager <i class="fas fa-share-alt"></i> → "Sur l'écran d'accueil"</div>
+        <div><i class="fab fa-android text-amber-500 mr-2"></i>Android : Menu ⋮ → "Installer l'application"</div>
+    </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+    <div id="topbar">
+        <div id="offline-bar">📶 Hors ligne — données locales</div>
+        <div id="update-bar">
+            <span><i class="fas fa-circle-up mr-2"></i>Mise à jour disponible</span>
+            <button onclick="applyUpdate()" class="bg-white text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">Actualiser</button>
+        </div>
+        <div class="flex items-center justify-between px-4 py-3">
+            <div class="flex items-center gap-2.5">
+                <img src="icon-192.png" alt="" class="w-8 h-8 rounded-xl" onerror="this.style.display='none'">
+                <div>
+                    <div id="vtitle" class="text-white font-bold text-sm leading-tight">Commandes</div>
+                    <div id="vsub" class="text-stone-500 text-xs">Ferme Burlot</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <div id="cloud-badge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-stone-800 text-xs font-bold text-stone-500">
+                    <i class="fas fa-circle text-[7px]"></i><span>Local</span>
+                </div>
+                <button onclick="doRefresh()" class="w-8 h-8 flex items-center justify-center text-stone-500 active:text-white">
+                    <i id="reficon" class="fas fa-sync-alt text-sm"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="scroll">
+        <div style="height:8px"></div>
+
+        <!-- COMMANDES -->
+        <div id="view-orders" class="view on">
+            <div class="grid grid-cols-3 gap-2 px-4 mb-3">
+                <div class="statcard text-center"><div id="s-ec" class="text-2xl font-bold text-amber-500">—</div><div class="text-xs text-stone-500 mt-0.5">En cours</div></div>
+                <div class="statcard text-center"><div id="s-ca" class="text-xl font-bold text-stone-800">—</div><div class="text-xs text-stone-500 mt-0.5">CA TTC</div></div>
+                <div class="statcard text-center"><div id="s-re" class="text-xl font-bold text-blue-600">—</div><div class="text-xs text-stone-500 mt-0.5">À encaisser</div></div>
+            </div>
+            <div class="flex gap-2 px-4 pb-3 overflow-x-auto" style="scrollbar-width:none">
+                <button onclick="setOf('all')"      id="of-all"     class="fpill on">Toutes</button>
+                <button onclick="setOf('En cours')" id="of-ec"      class="fpill off">🟡 En cours</button>
+                <button onclick="setOf('Prête')"    id="of-pr"      class="fpill off">🔵 Prêtes</button>
+                <button onclick="setOf('Terminée')" id="of-ok"      class="fpill off">✅ Terminées</button>
+            </div>
+            <div id="orders-list"></div>
+        </div>
+
+        <!-- STOCKS -->
+        <div id="view-stocks" class="view">
+            <div class="flex gap-2 px-4 pb-2 pt-1 overflow-x-auto" style="scrollbar-width:none">
+                <button onclick="setSc('boeuf')"      id="sc-boeuf"  class="fpill on boeuf">🐄 Bœuf</button>
+                <button onclick="setSc('veau')"       id="sc-veau"   class="fpill off veau">🐮 Veau</button>
+                <button onclick="setSc('jeunebovin')" id="sc-jb"     class="fpill off jb">🥩 8-12m</button>
+                <button onclick="setSc('abats')"      id="sc-abats"  class="fpill off abats">🫀 Abats</button>
+            </div>
+            <p class="text-xs text-stone-400 px-4 pb-2">+/− pour ajuster · «Saisir» pour entrer une valeur</p>
+            <div id="stocks-list"></div>
+            <div class="px-4 py-3">
+                <button onclick="saveStocks()" class="w-full bg-emerald-600 active:bg-emerald-700 text-white font-bold py-4 rounded-2xl">
+                    <i class="fas fa-check mr-2"></i>Sauvegarder les stocks
+                </button>
+            </div>
+        </div>
+
+        <!-- PRODUITS -->
+        <div id="view-products" class="view">
+            <div class="flex gap-2 px-4 pb-2 pt-1 overflow-x-auto" style="scrollbar-width:none">
+                <button onclick="setPc('boeuf')"      id="pc-boeuf"  class="fpill on boeuf">🐄 Bœuf</button>
+                <button onclick="setPc('veau')"       id="pc-veau"   class="fpill off veau">🐮 Veau</button>
+                <button onclick="setPc('jeunebovin')" id="pc-jb"     class="fpill off jb">🥩 8-12m</button>
+                <button onclick="setPc('abats')"      id="pc-abats"  class="fpill off abats">🫀 Abats</button>
+            </div>
+            <p class="text-xs text-stone-400 px-4 pb-2">Toggle = affiché dans la boutique · Appui sur le prix pour modifier</p>
+            <div id="products-list"></div>
+        </div>
+
+        <!-- BILAN -->
+        <div id="view-bilan" class="view px-4 pb-4 space-y-3">
+            <p class="text-xs font-bold text-stone-500 uppercase tracking-wider pt-1">Chiffre d'affaires</p>
+            <div class="statcard"><div class="text-xs text-stone-500 mb-1">CA Total TTC</div><div id="b-ca" class="text-3xl font-bold text-stone-800">—</div></div>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="statcard"><div class="text-xs text-stone-500 mb-1">Acomptes</div><div id="b-ac" class="text-xl font-bold text-emerald-600">—</div></div>
+                <div class="statcard"><div class="text-xs text-stone-500 mb-1">À encaisser</div><div id="b-re" class="text-xl font-bold text-blue-600">—</div></div>
+            </div>
+            <p class="text-xs font-bold text-stone-500 uppercase tracking-wider">Commandes</p>
+            <div class="grid grid-cols-2 gap-3">
+                <div class="statcard text-center"><div id="b-nec" class="text-2xl font-bold text-amber-500">—</div><div class="text-xs text-stone-500">En cours</div></div>
+                <div class="statcard text-center"><div id="b-nok" class="text-2xl font-bold text-emerald-600">—</div><div class="text-xs text-stone-500">Terminées</div></div>
+            </div>
+            <p class="text-xs font-bold text-stone-500 uppercase tracking-wider">Alertes stock faible</p>
+            <div id="b-alerts"></div>
+            <button onclick="logout()" class="w-full bg-stone-200 active:bg-stone-300 text-stone-700 font-bold py-4 rounded-2xl mt-2">
+                <i class="fas fa-sign-out-alt mr-2"></i>Déconnexion
+            </button>
+        </div>
+
+        <div style="height:12px"></div>
+    </div>
+
+    <nav id="bottomnav">
+        <div class="flex">
+            <button onclick="gv('orders')"   id="nb-orders"   class="navbtn on"><div class="relative inline-block"><i class="fas fa-clipboard-list"></i><span id="badge" class="badge hidden">0</span></div><span>Commandes</span></button>
+            <button onclick="gv('stocks')"   id="nb-stocks"   class="navbtn"><i class="fas fa-layer-group"></i><span>Stocks</span></button>
+            <button onclick="gv('products')" id="nb-products" class="navbtn"><i class="fas fa-toggle-on"></i><span>Produits</span></button>
+            <button onclick="gv('bilan')"    id="nb-bilan"    class="navbtn"><i class="fas fa-chart-pie"></i><span>Bilan</span></button>
+        </div>
+    </nav>
+</div>
+
+<!-- SHEET : commande -->
+<div id="sh-order" class="sheet-wrap hidden" onclick="if(event.target===this)hs('order')">
+    <div class="sheet"><div class="handle"></div><div id="sh-order-body"></div></div>
+</div>
+
+<!-- SHEET : prix -->
+<div id="sh-price" class="sheet-wrap hidden" onclick="if(event.target===this)hs('price')">
+    <div class="sheet">
+        <div class="handle"></div>
+        <h3 id="sh-price-title" class="text-lg font-bold text-stone-800 mb-4"></h3>
+        <div class="space-y-3">
+            <div><label class="text-xs font-bold text-stone-500 uppercase tracking-wider block mb-1.5">Prix (€/kg HT)</label><input type="number" id="ep-val" step="0.5" min="0.5" class="field text-center text-2xl font-bold"></div>
+            <div><label class="text-xs font-bold text-stone-500 uppercase tracking-wider block mb-1.5">Poids estimé (kg/pièce)</label><input type="number" id="ew-val" step="0.1" min="0.1" class="field text-center text-xl font-bold"></div>
+        </div>
+        <button onclick="savePE()" class="mt-5 w-full bg-amber-600 active:bg-amber-700 text-white font-bold py-4 rounded-2xl"><i class="fas fa-check mr-2"></i>Enregistrer</button>
+    </div>
+</div>
+
+<!-- SHEET : stock manuel -->
+<div id="sh-stock" class="sheet-wrap hidden" onclick="if(event.target===this)hs('stock')">
+    <div class="sheet">
+        <div class="handle"></div>
+        <h3 id="sh-stock-title" class="text-lg font-bold text-stone-800 mb-4"></h3>
+        <label class="text-xs font-bold text-stone-500 uppercase tracking-wider block mb-1.5">Quantité disponible</label>
+        <input type="number" id="es-val" step="1" min="0" class="field text-center text-2xl font-bold">
+        <button onclick="saveSE()" class="mt-5 w-full bg-amber-600 active:bg-amber-700 text-white font-bold py-4 rounded-2xl"><i class="fas fa-check mr-2"></i>Mettre à jour</button>
+    </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── CONSTANTS ──
+const PWD  = 'burlot2024';
+const SESS = 'burlotAdminSession';
+const KO   = 'fermeBurlotOrders';
+const KP   = 'fermeBurlotProducts';
+const KU   = 'fermeBurlotUsers';
+const KC   = 'fermeBurlotSupabaseConfig';
+
+// ── STATE ──
+let orders=[], prods=[], users=[], supa=null;
+let curView='orders', orderFilter='all', stockCat='boeuf', prodCat='boeuf';
+let editPId=null, editSId=null;
+
+// ── STORAGE ──
+const SS = { get:k=>{ try{return localStorage.getItem(k)}catch(e){return null} }, set:(k,v)=>{ try{localStorage.setItem(k,v)}catch(e){} }, rm:k=>{ try{localStorage.removeItem(k)}catch(e){} } };
+
+// ── SERVICE WORKER ──
+if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('./sw.js').then(r=>{
+        r.addEventListener('updatefound',()=>{
+            const nw=r.installing;
+            nw.addEventListener('statechange',()=>{
+                if(nw.state==='installed'&&navigator.serviceWorker.controller)
+                    document.getElementById('update-bar').style.display='flex';
+            });
+        });
+    });
+}
+function applyUpdate(){ navigator.serviceWorker.controller?.postMessage('skipWaiting'); location.reload(); }
+
+// ── ONLINE/OFFLINE ──
+const obanner=()=>{ document.getElementById('offline-bar').style.display=navigator.onLine?'none':'block'; };
+window.addEventListener('online',obanner); window.addEventListener('offline',obanner);
+
+// ── SUPABASE ──
+function initSupa(){
+    try{
+        const c=JSON.parse(SS.get(KC)||'null');
+        if(c?.url&&c?.key&&window.supabase){
+            supa=window.supabase.createClient(c.url,c.key);
+            const b=document.getElementById('cloud-badge');
+            b.className='flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-900 text-emerald-400 text-xs font-bold';
+            b.innerHTML='<i class="fas fa-circle text-[7px]"></i><span>Cloud</span>';
+        }
+    }catch(e){}
+}
+
+async function syncSupa(){
+    if(!supa||!navigator.onLine) return;
+    try{
+        const {data:rows}=await supa.from('commandes').select('*').order('date_cmd',{ascending:false});
+        if(rows?.length){
+            orders=rows.map(r=>({
+                id:r.id_cmd, date:r.date_cmd, reqDeliveryDate:r.req_delivery_date||'À convenir',
+                clientEmail:r.client_email, clientName:r.client_nom, clientSociete:r.client_societe,
+                clientSiret:r.client_siret, clientAdresse:r.client_adresse,
+                items:typeof r.items==='string'?JSON.parse(r.items||'[]'):(r.items||[]),
+                subtotal:r.subtotal_ht, shipping:r.shipping_ht, tva:r.tva, total:r.total_ttc,
+                acompte:r.acompte, reste:r.reste, status:r.status, notes:r.notes||''
+            }));
+            SS.set(KO,JSON.stringify(orders));
+        }
+    }catch(e){ console.warn('Supa sync',e); }
+}
+
+// ── AUTH ──
+function doLogin(){
+    const v=document.getElementById('lpwd').value;
+    if(v===PWD){
+        SS.set(SESS,'1');
+        document.getElementById('login').style.display='none';
+        document.getElementById('app').classList.remove('hidden');
+        boot();
+    }else{
+        const e=document.getElementById('lerr');
+        e.classList.remove('hidden');
+        document.getElementById('lpwd').value='';
+        setTimeout(()=>e.classList.add('hidden'),2000);
+        navigator.vibrate?.([60,30,60]);
+    }
+}
+function logout(){ if(!confirm('Déconnexion ?')) return; SS.rm(SESS); location.reload(); }
+
+// ── BOOT ──
+function boot(){
+    orders=JSON.parse(SS.get(KO)||'[]');
+    prods=JSON.parse(SS.get(KP)||'[]');
+    users=JSON.parse(SS.get(KU)||'[]');
+    obanner(); render(); badge();
+    initSupa();
+    if(navigator.onLine) syncSupa().then(()=>{ orders=JSON.parse(SS.get(KO)||'[]'); render(); badge(); });
+}
+
+async function doRefresh(){
+    const ic=document.getElementById('reficon');
+    ic.classList.add('spinning');
+    await syncSupa();
+    orders=JSON.parse(SS.get(KO)||'[]');
+    prods=JSON.parse(SS.get(KP)||'[]');
+    render(); badge();
+    setTimeout(()=>ic.classList.remove('spinning'),500);
+    toast('✅ Actualisé');
+}
+
+// ── NAV ──
+const VMETA={ orders:{t:'Commandes',s:'Ferme Burlot'}, stocks:{t:'Stocks',s:'Gestion quantités'}, products:{t:'Produits',s:'Visibilité & prix'}, bilan:{t:'Bilan',s:'Chiffre d\'affaires'} };
+function gv(v){
+    curView=v;
+    document.querySelectorAll('.view').forEach(el=>el.classList.remove('on'));
+    document.getElementById('view-'+v).classList.add('on');
+    document.querySelectorAll('.navbtn').forEach(b=>b.classList.remove('on'));
+    document.getElementById('nb-'+v).classList.add('on');
+    const m=VMETA[v]||{};
+    document.getElementById('vtitle').textContent=m.t||v;
+    document.getElementById('vsub').textContent=m.s||'';
+    document.getElementById('scroll').scrollTop=0;
+    render();
+}
+function render(){
+    if(curView==='orders')   rOrders();
+    if(curView==='stocks')   rStocks();
+    if(curView==='products') rProducts();
+    if(curView==='bilan')    rBilan();
+}
+
+// ── COMMANDES ──
+function setOf(f){
+    orderFilter=f;
+    document.querySelectorAll('[id^="of-"]').forEach(b=>b.className='fpill off');
+    const map={all:'of-all','En cours':'of-ec','Prête':'of-pr','Terminée':'of-ok'};
+    document.getElementById(map[f]||'of-all').className='fpill on';
+    rOrders();
+}
+
+function rOrders(){
+    const ec=orders.filter(o=>o.status==='En cours').length;
+    const ca=orders.reduce((s,o)=>s+(o.total||0),0);
+    const re=orders.filter(o=>!['Terminée','Annulée'].includes(o.status)).reduce((s,o)=>s+(o.reste||0),0);
+    document.getElementById('s-ec').textContent=ec;
+    document.getElementById('s-ca').textContent=ca>=1000?(ca/1000).toFixed(1)+'k€':Math.round(ca)+'€';
+    document.getElementById('s-re').textContent=Math.round(re)+'€';
+
+    let list=[...orders].reverse();
+    if(orderFilter!=='all') list=list.filter(o=>o.status===orderFilter);
+
+    const C=document.getElementById('orders-list');
+    if(!list.length){ C.innerHTML=`<div class="text-center py-16 text-stone-400"><i class="fas fa-inbox text-5xl mb-3 block opacity-30"></i><p class="text-sm">Aucune commande</p></div>`; return; }
+    const pc={'En cours':'p-ec','Prête':'p-pr','Terminée':'p-ok','Annulée':'p-an'};
+    C.innerHTML=list.map(o=>{
+        const n=(o.items||[]).length;
+        return `<div class="card ani" onclick="openOSheet('${o.id}')">
+            <div class="p-4">
+                <div class="flex items-start justify-between gap-2 mb-2">
+                    <div class="min-w-0"><div class="font-bold text-stone-800 truncate">${o.clientSociete||o.clientName||'—'}</div><div class="text-xs text-stone-400 mt-0.5">${o.id} · ${o.date}</div></div>
+                    <span class="pill ${pc[o.status]||'p-ec'}">${o.status}</span>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <span class="text-stone-500">${n} art. · ${o.reqDeliveryDate||'À convenir'}</span>
+                    <span class="font-bold text-stone-800">${(o.total||0).toFixed(2)} €</span>
+                </div>
+                ${!['Terminée','Annulée'].includes(o.status)?`
+                <div class="flex gap-2 mt-3 pt-3 border-t border-stone-100">
+                    ${o.status==='En cours'?`<button onclick="event.stopPropagation();qs('${o.id}','Prête')" class="qbtn bg-blue-600 text-white"><i class="fas fa-box mr-1"></i>Prête</button>`:''}
+                    ${o.status==='Prête'?`<button onclick="event.stopPropagation();qs('${o.id}','Terminée')" class="qbtn bg-emerald-600 text-white"><i class="fas fa-check-double mr-1"></i>Livrée ✓</button>`:''}
+                    <button onclick="event.stopPropagation();openOSheet('${o.id}')" class="qbtn bg-stone-100 text-stone-700" style="flex:0;padding:10px 16px;"><i class="fas fa-ellipsis-h"></i></button>
+                </div>`:''}
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function badge(){
+    const n=orders.filter(o=>o.status==='En cours').length;
+    const b=document.getElementById('badge');
+    if(n>0){b.textContent=n>9?'9+':n;b.classList.remove('hidden');}else b.classList.add('hidden');
+}
+
+function qs(id,st){
+    const o=orders.find(o=>o.id===id); if(!o) return;
+    o.status=st;
+    if(st==='Terminée'){
+        const u=users.find(u=>u.email===o.clientEmail);
+        if(u){u.points=(u.points||0)+Math.floor((o.total||0)/10);SS.set(KU,JSON.stringify(users));}
+    }
+    SS.set(KO,JSON.stringify(orders));
+    if(supa) supa.from('commandes').update({status:st}).eq('id_cmd',id).then(()=>{});
+    rOrders(); badge();
+    toast({Prête:'📦 Commande Prête !',Terminée:'✅ Livrée !'}[st]||'Statut mis à jour');
+    navigator.vibrate?.(50);
+}
+
+function openOSheet(id){
+    const o=orders.find(o=>o.id===id); if(!o) return;
+    const pc={'En cours':'p-ec','Prête':'p-pr','Terminée':'p-ok','Annulée':'p-an'};
+    const ss=['En cours','Prête','Terminée','Annulée'];
+    document.getElementById('sh-order-body').innerHTML=`
+        <div class="flex items-center justify-between mb-4">
+            <div><h3 class="text-xl font-bold text-stone-800">${o.clientSociete||o.clientName||'—'}</h3><p class="text-sm text-stone-500">${o.id} · ${o.date}</p></div>
+            <span class="pill ${pc[o.status]||'p-ec'}">${o.status}</span>
+        </div>
+        <div class="bg-stone-50 rounded-xl p-3 mb-4 text-sm">
+            <div class="font-bold text-stone-700">${o.clientName||''}</div>
+            ${o.clientEmail?`<div class="text-stone-500">${o.clientEmail}</div>`:''}
+            ${o.clientAdresse?`<div class="text-stone-400 text-xs mt-1">${o.clientAdresse}</div>`:''}
+            ${o.clientSiret?`<div class="text-stone-400 text-xs">SIRET ${o.clientSiret}</div>`:''}
+        </div>
+        <p class="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">Statut</p>
+        <div class="grid grid-cols-2 gap-2 mb-4">${ss.map(s=>`
+            <button onclick="qs('${id}','${s}');hs('order')" class="py-3 rounded-xl text-sm font-bold border-2 ${o.status===s?'border-amber-500 bg-amber-50 text-amber-800':'border-stone-200 bg-white text-stone-600'}">${s}</button>`).join('')}</div>
+        <p class="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">Articles</p>
+        <div class="space-y-2 mb-4">${(o.items||[]).map(it=>`
+            <div class="flex justify-between items-center bg-stone-50 rounded-xl px-3 py-2.5 text-sm">
+                <div><div class="font-bold text-stone-800">${it.name}</div><div class="text-stone-500 text-xs">${it.qty} pc × ~${it.estWeight} kg</div></div>
+                <div class="font-bold text-stone-700">${(it.price*it.estWeight*it.qty).toFixed(2)} €</div>
+            </div>`).join('')}</div>
+        <div class="bg-stone-900 rounded-2xl p-4 mb-4 text-sm space-y-2">
+            <div class="flex justify-between text-stone-400"><span>Sous-total HT</span><span>${(o.subtotal||0).toFixed(2)} €</span></div>
+            <div class="flex justify-between text-stone-400"><span>Livraison HT</span><span>${(o.shipping||0).toFixed(2)} €</span></div>
+            <div class="flex justify-between text-stone-400"><span>TVA 5,5%</span><span>${(o.tva||0).toFixed(2)} €</span></div>
+            <div class="flex justify-between text-white font-bold text-base border-t border-stone-700 pt-2"><span>Total TTC</span><span>${(o.total||0).toFixed(2)} €</span></div>
+            <div class="flex justify-between text-emerald-400 font-bold"><span>Acompte 30%</span><span>−${(o.acompte||0).toFixed(2)} €</span></div>
+            <div class="flex justify-between text-blue-400 font-bold"><span>Reste à payer</span><span>${(o.reste||0).toFixed(2)} €</span></div>
+        </div>
+        <p class="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">Notes internes</p>
+        <textarea id="note-${id}" rows="3" placeholder="Ajouter une note…" class="field text-sm resize-none mb-2">${o.notes||''}</textarea>
+        <button onclick="saveNote('${id}')" class="w-full bg-stone-200 active:bg-stone-300 text-stone-700 font-bold py-3 rounded-xl text-sm">Sauvegarder la note</button>
+    `;
+    document.getElementById('sh-order').classList.remove('hidden');
+}
+
+function saveNote(id){
+    const o=orders.find(o=>o.id===id); if(!o) return;
+    o.notes=document.getElementById('note-'+id).value;
+    SS.set(KO,JSON.stringify(orders));
+    if(supa) supa.from('commandes').update({notes:o.notes}).eq('id_cmd',id).then(()=>{});
+    hs('order'); toast('Note sauvegardée');
+}
+
+// ── STOCKS ──
+function setSc(c){
+    stockCat=c;
+    ['boeuf','veau','jeunebovin','abats'].forEach(x=>{
+        const b=document.getElementById('sc-'+(x==='jeunebovin'?'jb':x));
+        if(b) b.className=`fpill ${x===c?'on':'off'} ${x==='jeunebovin'?'jb':x}`;
+    });
+    rStocks();
+}
+
+function rStocks(){
+    const list=prods.filter(p=>p.category===stockCat);
+    const C=document.getElementById('stocks-list');
+    if(!list.length){C.innerHTML=`<p class="text-center text-stone-400 text-sm py-8">Aucun produit</p>`;return;}
+    C.innerHTML=list.map(p=>{
+        const pct=p.initialStock>0?Math.max(0,Math.round(p.stock/p.initialStock*100)):0;
+        const col=pct>50?'#16a34a':pct>20?'#d97706':'#dc2626';
+        return `<div class="card px-4 py-3 flex items-center gap-3">
+            <div class="flex-1 min-w-0">
+                <div class="font-bold text-stone-800 text-sm truncate mb-1">${p.name}</div>
+                <div class="sbar mb-1"><div class="sfill" style="width:${pct}%;background:${col}"></div></div>
+                <div class="flex justify-between text-xs text-stone-500">
+                    <span id="sl-${p.id}">${p.stock} / ${p.initialStock} dispo</span>
+                    <button onclick="openSSheet('${p.id}')" class="text-amber-600 font-bold">Saisir</button>
+                </div>
+            </div>
+            <div class="flex flex-col items-center gap-1 flex-shrink-0">
+                <button onclick="adj('${p.id}',1)" class="w-10 h-10 bg-emerald-100 active:bg-emerald-200 text-emerald-700 rounded-xl font-bold text-xl flex items-center justify-center">+</button>
+                <div id="sv-${p.id}" class="text-center font-bold text-stone-800 text-base w-10 py-0.5">${p.stock}</div>
+                <button onclick="adj('${p.id}',-1)" class="w-10 h-10 bg-red-100 active:bg-red-200 text-red-700 rounded-xl font-bold text-xl flex items-center justify-center">−</button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function adj(id,d){
+    const p=prods.find(p=>p.id===id); if(!p) return;
+    p.stock=Math.max(0,p.stock+d);
+    const el=document.getElementById('sv-'+id);
+    const lb=document.getElementById('sl-'+id);
+    if(el){el.textContent=p.stock;el.style.color='#d97706';setTimeout(()=>el.style.color='',250);}
+    if(lb) lb.textContent=`${p.stock} / ${p.initialStock} dispo`;
+    navigator.vibrate?.(15);
+}
+
+function openSSheet(id){
+    const p=prods.find(p=>p.id===id); if(!p) return;
+    editSId=id;
+    document.getElementById('sh-stock-title').textContent=p.name;
+    document.getElementById('es-val').value=p.stock;
+    document.getElementById('sh-stock').classList.remove('hidden');
+    setTimeout(()=>document.getElementById('es-val').focus(),150);
+}
+
+function saveSE(){
+    const p=prods.find(p=>p.id===editSId); if(!p) return;
+    const v=parseInt(document.getElementById('es-val').value);
+    if(!isNaN(v)&&v>=0){
+        p.stock=v;
+        const el=document.getElementById('sv-'+editSId);
+        if(el) el.textContent=v;
+    }
+    hs('stock'); saveStocks(true);
+}
+
+function saveStocks(silent=false){
+    SS.set(KP,JSON.stringify(prods));
+    if(!silent){toast('✅ Stocks sauvegardés !');rStocks();}
+}
+
+// ── PRODUITS ──
+function setPc(c){
+    prodCat=c;
+    ['boeuf','veau','jeunebovin','abats'].forEach(x=>{
+        const b=document.getElementById('pc-'+(x==='jeunebovin'?'jb':x));
+        if(b) b.className=`fpill ${x===c?'on':'off'} ${x==='jeunebovin'?'jb':x}`;
+    });
+    rProducts();
+}
+
+function rProducts(){
+    const list=prods.filter(p=>p.category===prodCat);
+    const C=document.getElementById('products-list');
+    if(!list.length){C.innerHTML=`<p class="text-center text-stone-400 text-sm py-8">Aucun produit</p>`;return;}
+    C.innerHTML=list.map(p=>{
+        const v=p.visible!==false;
+        return `<div class="card px-4 py-3 flex items-center gap-3 ${!v?'opacity-55':''}">
+            <div class="flex-1 min-w-0">
+                <div class="font-bold text-stone-800 text-sm truncate">${p.name}</div>
+                <button onclick="openPSheet('${p.id}')" class="mt-1 inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold px-2.5 py-1 rounded-lg active:bg-amber-100">
+                    <i class="fas fa-pen text-[10px]"></i>${p.price.toFixed(2)} €/kg · ${p.estWeight} kg/pc
+                </button>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+                <div onclick="togV('${p.id}')" class="tog ${v?'on':'off'}" id="tog-${p.id}"></div>
+                <div id="tl-${p.id}" class="text-[10px] font-bold ${v?'text-emerald-600':'text-stone-400'}">${v?'Visible':'Masqué'}</div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function togV(id){
+    const p=prods.find(p=>p.id===id); if(!p) return;
+    p.visible=p.visible===false?true:false;
+    SS.set(KP,JSON.stringify(prods));
+    const t=document.getElementById('tog-'+id);
+    const l=document.getElementById('tl-'+id);
+    if(t) t.className=`tog ${p.visible?'on':'off'}`;
+    if(l){l.textContent=p.visible?'Visible':'Masqué';l.className=`text-[10px] font-bold ${p.visible?'text-emerald-600':'text-stone-400'}`;}
+    toast(p.visible?`👁 Visible`:`🚫 Masqué`);
+    navigator.vibrate?.(30);
+}
+
+function openPSheet(id){
+    const p=prods.find(p=>p.id===id); if(!p) return;
+    editPId=id;
+    document.getElementById('sh-price-title').textContent=p.name;
+    document.getElementById('ep-val').value=p.price;
+    document.getElementById('ew-val').value=p.estWeight;
+    document.getElementById('sh-price').classList.remove('hidden');
+    setTimeout(()=>document.getElementById('ep-val').focus(),150);
+}
+
+function savePE(){
+    const p=prods.find(p=>p.id===editPId); if(!p) return;
+    const pr=parseFloat(document.getElementById('ep-val').value);
+    const wt=parseFloat(document.getElementById('ew-val').value);
+    if(!isNaN(pr)&&pr>0) p.price=pr;
+    if(!isNaN(wt)&&wt>0) p.estWeight=wt;
+    SS.set(KP,JSON.stringify(prods));
+    hs('price'); rProducts(); toast('✅ Prix mis à jour');
+}
+
+// ── BILAN ──
+function rBilan(){
+    const ca=orders.reduce((s,o)=>s+(o.total||0),0);
+    const ac=orders.reduce((s,o)=>s+(o.acompte||0),0);
+    const re=orders.filter(o=>!['Terminée','Annulée'].includes(o.status)).reduce((s,o)=>s+(o.reste||0),0);
+    document.getElementById('b-ca').textContent=ca.toFixed(2)+' €';
+    document.getElementById('b-ac').textContent=ac.toFixed(2)+' €';
+    document.getElementById('b-re').textContent=re.toFixed(2)+' €';
+    document.getElementById('b-nec').textContent=orders.filter(o=>o.status==='En cours').length;
+    document.getElementById('b-nok').textContent=orders.filter(o=>o.status==='Terminée').length;
+    const low=prods.filter(p=>p.visible!==false&&p.stock<=1&&['boeuf','veau','jeunebovin'].includes(p.category));
+    document.getElementById('b-alerts').innerHTML=!low.length
+        ?`<div class="statcard text-center text-emerald-600 font-bold text-sm py-3"><i class="fas fa-check-circle mr-2"></i>Tous les stocks sont OK</div>`
+        :low.map(p=>`<div class="statcard flex justify-between items-center mb-2"><div><div class="font-bold text-stone-800 text-sm">${p.name}</div><div class="text-xs text-stone-500">${p.category}</div></div><span class="font-bold text-red-600">${p.stock} restant${p.stock!==1?'s':''}</span></div>`).join('');
+}
+
+// ── SHEETS ──
+function hs(n){ document.getElementById('sh-'+n).classList.add('hidden'); }
+
+// ── TOAST ──
+let _t; function toast(m){ const e=document.getElementById('toast'); e.textContent=m; e.classList.add('show'); clearTimeout(_t); _t=setTimeout(()=>e.classList.remove('show'),2200); }
+
+// ── INIT ──
+document.addEventListener('DOMContentLoaded',()=>{
+    if(SS.get(SESS)==='1'){
+        document.getElementById('login').style.display='none';
+        document.getElementById('app').classList.remove('hidden');
+        const s=document.createElement('script');
+        s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+        s.onload=boot; s.onerror=boot;
+        document.head.appendChild(s);
+    }
+    document.getElementById('lpwd').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
+    window.visualViewport?.addEventListener('resize',()=>{
+        document.getElementById('scroll').style.bottom=
+            `calc(${window.innerHeight-window.visualViewport.height}px + var(--nav-h) + var(--safe-bottom))`;
+    });
+});
+</script>
+</body>
+</html>
